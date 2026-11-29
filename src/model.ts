@@ -39,4 +39,6 @@ export interface ModelStatus {
    * down — the dial falls back to its blind spin.
    */
   compactPercent: number | null
+  /** The manager distinguishes visual checkpoints from the text summary. */
+  auxiliaryStage?: 'image-description' | 'summary' | null
 }

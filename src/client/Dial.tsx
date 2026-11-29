@@ -46,7 +46,8 @@ export function Dial({ status }: DialProps) {
     && st.prefillPercent !== null
     && Date.now() - st.progressAt < LIVE_MS
   /** Harness summarising the old context (a few minutes of model time). */
-  const compacting = st?.compacting === true
+  const describing = st?.auxiliaryStage === 'image-description'
+  const compacting = st?.compacting === true || st?.auxiliaryStage === 'summary' || describing
   const compactRaw = st?.compactPercent ?? null
   const compactPct = typeof compactRaw === 'number' && Number.isFinite(compactRaw) ? compactRaw : null
   /** Compacting with a summary percent: static amber ring, % in the middle. */
@@ -67,11 +68,12 @@ export function Dial({ status }: DialProps) {
       ? `${Math.round(compactPct * 100)}%`
       : ''
   /** Small task label shown to the right of the ring while work is active. */
-  const label = compacting ? 'compacting'
+  const label = describing ? 'describing image' : compacting ? 'compacting'
     : gauge ? 'prompt processing'
       : starting ? 'starting model…'
         : st?.phase === 'decode' ? 'generating' : ''
-  const title = compacting
+  const title = describing ? 'Saving visual observations before releasing this image'
+    : compacting
     ? compactPct !== null && !gauge
       ? `Compacting the prompt · summary ${Math.round(compactPct * 100)}%`
       : 'Compacting the prompt (summarising old context)'
@@ -89,7 +91,7 @@ export function Dial({ status }: DialProps) {
     <div
       style={{ display: 'flex', alignItems: 'center', gap: 6, lineHeight: 1 }}
       title={title}
-      data-model-dial={compacting ? 'compacting' : gauge ? 'progress' : (st?.phase ?? 'idle')}
+      data-model-dial={describing ? 'image-description' : compacting ? 'compacting' : gauge ? 'progress' : (st?.phase ?? 'idle')}
     >
       <svg width={34} height={34} viewBox="0 0 34 34" aria-hidden="true">
         <circle cx={17} cy={17} r={R} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={3} />

@@ -56,7 +56,7 @@ const IDLE: Omit<ModelStatus, 'phase' | 'at'> = {
   compactPercent: null,
 }
 
-class ModelDialController {
+export class ModelDialController {
   readonly typertRemote = Object.freeze({
     service: this,
     serviceKey: 'modelDialController',
@@ -69,6 +69,8 @@ class ModelDialController {
   /** The model manager's launch state, from its /health endpoint. */
   private managerState: { kind: string; since: number; detail: string } | null = null
   private managerAt = 0
+  private auxiliaryStage: 'image-description' | 'summary' | null = null
+  private lastAuxiliaryStage: 'image-description' | 'summary' | null = null
   private logFile: string | null = null
   private logOffset = 0
   private tail = ''
@@ -133,7 +135,7 @@ class ModelDialController {
     try {
       const res = await fetch(MANAGER_URL, { signal: AbortSignal.timeout(2500) })
       if (!res.ok) return
-      const body = (await res.json()) as { ok?: boolean; kind?: string; since?: number; detail?: string }
+      const body = (await res.json()) as { ok?: boolean; kind?: string; since?: number; detail?: string; auxiliary?: { stage?: string } }
       if (body.ok !== true || typeof body.kind !== 'string') return
       this.managerState = {
         kind: body.kind,
@@ -141,9 +143,12 @@ class ModelDialController {
         detail: typeof body.detail === 'string' ? body.detail : '',
       }
       this.managerAt = Date.now()
+      this.auxiliaryStage = body.auxiliary?.stage === 'image-description' ? 'image-description'
+        : body.auxiliary?.stage === 'summary' ? 'summary' : null
     } catch {
       // No manager (or it is down): fall back to the pure /slots view.
       this.managerState = null
+      this.auxiliaryStage = null
     }
   }
 
@@ -375,8 +380,11 @@ class ModelDialController {
 
   private synthesize(slot: Record<string, unknown> | null): void {
     const now = Date.now()
+    const auxiliaryStage = now - this.managerAt < STALE_MS * 5 ? this.auxiliaryStage : null
+    if (auxiliaryStage !== this.lastAuxiliaryStage) this.lastCompactPercent = null
+    this.lastAuxiliaryStage = auxiliaryStage
     const compacting = this.isCompacting()
-    const compactPercent = this.compactPercentFor(slot, compacting)
+    const compactPercent = this.compactPercentFor(slot, compacting || auxiliaryStage !== null)
     const stale = !slot || now - this.slotsAt > STALE_MS
     const s = (slot ?? {}) as Record<string, unknown>
     const task = typeof s.id_task === 'number' ? s.id_task : null
@@ -385,14 +393,14 @@ class ModelDialController {
       // The server is down or unreachable: if the manager is mid-launch, say
       // so ("starting") instead of a bare "down" — that is the wait the user
       // is actually in.
-      this.state = { phase: this.starting() ? 'starting' : 'down', at: now, ...IDLE, compacting }
+      this.state = { phase: this.starting() ? 'starting' : 'down', at: now, ...IDLE, compacting, auxiliaryStage }
       return
     }
     const nextToken = (s.next_token as Array<Record<string, unknown>> | undefined)?.[0]
     const decoded = typeof nextToken?.n_decoded === 'number' ? nextToken.n_decoded : 0
     const processed = typeof s.n_prompt_tokens_processed === 'number' ? s.n_prompt_tokens_processed : null
     if (s.is_processing !== true) {
-      this.state = { phase: 'idle', at: now, ...IDLE, contextTokens, compacting, compactPercent }
+      this.state = { phase: 'idle', at: now, ...IDLE, contextTokens, compacting, compactPercent, auxiliaryStage }
       return
     }
     if (decoded > 0) {
@@ -411,6 +419,7 @@ class ModelDialController {
         decodeTps: dl?.tg3 ?? null,
         compacting,
         compactPercent,
+        auxiliaryStage,
       }
       return
     }
@@ -429,6 +438,7 @@ class ModelDialController {
       decodeTps: null,
       compacting,
       compactPercent,
+      auxiliaryStage,
     }
   }
 }

@@ -86,3 +86,5 @@ nothing.
   speeds and totals live in the app bar, not the dial.
 - 10/10 — First version: the 34 px ring in the session header, reading
   `/slots` plus a tail of the llama-server log.
+
+Version 1.0.2 distinguishes manager image checkpoints ("describing image") from the subsequent text summary. Progress resets when the work stage changes. Older managers retain the original compaction label.
