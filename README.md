@@ -68,23 +68,27 @@ nothing.
 - `DSH_DIAL_SESSIONS_DIR` — the DSH sessions directory, default
   `~/.dsh/sessions` (needed for the compaction indicator).
 
-## Changelog (the latest updates)
+## Changelog
 
-- 1.0.1 (24/10) — "starting model": while the model manager cold-starts
-  the server (the request is held, a few minutes), the ring spins amber
-  with a "starting model" label instead of reading "down". Reads the
-  manager's launch state off its new `/health` endpoint.
-- 24/10 — The compaction ring shows a live percentage: summary tokens
-  generated over the summarisation budget, read straight off the model
-  slot; the blind spin now only covers the first seconds.
-- 22/10 — Compaction indicator: an amber "compacting" ring while the
-  harness summarises the context (the session log's `compaction/start` …
-  `compaction/end` pair), and an attach-race fix so a session switch or a
-  host restart mid-compaction still lights it.
-- 11/10 — Gauge-only face: a 0–1 progress ring from the server's own
-  `progress = P` lines (live while a line is younger than 3 s); the
-  speeds and totals live in the app bar, not the dial.
-- 10/10 — First version: the 34 px ring in the session header, reading
-  `/slots` plus a tail of the llama-server log.
+Release dates use YYYY-MM-DD and match npm publication dates. Earlier local development is listed separately.
 
-Version 1.0.2 distinguishes manager image checkpoints ("describing image") from the subsequent text summary. Progress resets when the work stage changes. Older managers retain the original compaction label.
+### 1.0.2 — 2026-11-29
+
+Distinguish manager image checkpoints ("describing image") from the following text summary. Reset the progress percentage when the work stage changes. Older managers retain the original compaction label.
+
+### 1.0.1 — 2026-11-16
+
+Show an amber "starting model" indicator while the model manager cold-starts the server, using its health endpoint. Keep the waiting request visible as a model start instead of reporting the server as down.
+
+### 1.0.0 — 2026-10-24
+
+First public npm release under @martindye.
+
+Show a 34 px progress ring in the session header, using the local llama-server slot and log. Display prompt-processing progress and live summary-token progress during compaction. Track compaction start/end events and recover the indicator when switching sessions or restarting the host during compaction.
+
+### Development history
+
+- 2026-10-24: add live compaction percentages before the first public release.
+- 2026-10-22: add the compaction indicator and fix the session-attachment race.
+- 2026-10-11: use a gauge-only face driven by fresh prompt-progress lines; keep speeds and totals in the app bar.
+- 2026-10-10: create the first local version, reading the server slot and log.
