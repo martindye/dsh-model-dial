@@ -2,6 +2,10 @@
 
 Release dates use YYYY-MM-DD and match npm publication dates. Earlier local development is listed separately.
 
+## 1.0.3 — 2026-11-29
+
+Standardise the Changelog heading and release-date format. Correct historical npm publication dates, distinguish unpublished development history, and include the updated changelog in the published package and app details README.
+
 ## 1.0.2 — 2026-11-29
 
 Distinguish manager image checkpoints ("describing image") from the following text summary. Reset the progress percentage when the work stage changes. Older managers retain the original compaction label.
